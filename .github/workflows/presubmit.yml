@@ -428,8 +428,6 @@ jobs:
       INTEL_OCL_URL: https://github.com/intel/llvm/releases/download/2025-WW13/win-oclcpuexp-2025.19.3.0.17_230222_rel.zip
       INTEL_TBB_URL: https://github.com/uxlfoundation/oneTBB/releases/download/v2023.0.0/oneapi-tbb-2023.0.0-win.zip
       IMAGE_INTEL_PREFIX: C:\Tools\Intel
-      VULKAN_SDK_URL: https://sdk.lunarg.com/sdk/download/1.4.350.0/windows/vulkansdk-windows-X64-1.4.350.0.exe
-      VULKAN_SDK: C:/VulkanSDK/1.4.350.0
 
     steps:
 
@@ -492,14 +490,11 @@ jobs:
         if (-not $vsPath) { throw "No suitable Visual Studio installation was found." }
         "VS_ROOT=$vsPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
-    - name: Install samples dependencies
-      run: |
-        if ('${{ matrix.BIN }}' -eq 'x64') {
-          Invoke-WebRequest ${env:VULKAN_SDK_URL} -OutFile vulkan-sdk-installer.exe
-          .\vulkan-sdk-installer.exe --accept-licenses --default-answer --confirm-command install
-          Remove-Item vulkan-sdk-installer.exe
-          echo "Vulkan_LIB_DIR=$env:VULKAN_SDK/Lib" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-        }
+    - name: Install Vulkan SDK
+      if: matrix.BIN == 'x64'
+      uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1.8.1
+      with:
+        vulkan_version: 1.4.350.0
 
     - name: Configure (MSBuild)
       if: matrix.GEN == 'Visual Studio 18 2026'
@@ -511,7 +506,7 @@ jobs:
         }
         if ('${{matrix.BIN}}' -eq 'x64') {
           $BIN = 'x64'
-          $VULKAN_ARG = "-D OPENCL_SDK_BUILD_VULKAN_SAMPLES=ON -D Vulkan_INCLUDE_DIR=${env:VULKAN_SDK}/Include -D Vulkan_LIBRARY=${env:Vulkan_LIB_DIR}/vulkan-1.lib"
+          $VULKAN_ARG = "-D OPENCL_SDK_BUILD_VULKAN_SAMPLES=ON -D Vulkan_INCLUDE_DIR=${env:VULKAN_SDK}/Include -D Vulkan_LIBRARY=${env:VULKAN_SDK}/Lib/vulkan-1.lib"
         } else {
           $BIN = 'Win32'
           #VULKAN_ARG = ''
@@ -544,7 +539,7 @@ jobs:
           $TOOLCHAIN_ARG=''
         }
         if ('${{matrix.BIN}}' -eq 'x64') {
-          $VULKAN_ARG = "-D OPENCL_SDK_BUILD_VULKAN_SAMPLES=ON -D Vulkan_INCLUDE_DIR=${env:VULKAN_SDK}/Include -D Vulkan_LIBRARY=${env:Vulkan_LIB_DIR}/vulkan-1.lib"
+          $VULKAN_ARG = "-D OPENCL_SDK_BUILD_VULKAN_SAMPLES=ON -D Vulkan_INCLUDE_DIR=${env:VULKAN_SDK}/Include -D Vulkan_LIBRARY=${env:VULKAN_SDK}/Lib/vulkan-1.lib"
         } else {
           #VULKAN_ARG = ''
         }
